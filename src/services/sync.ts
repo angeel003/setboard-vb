@@ -6,6 +6,7 @@ import {
   removeOutbox,
   saveMatch,
 } from '../lib/storage';
+import { generateMatchCode } from '../lib/volleyball';
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, '') || '';
 const CHANNEL_NAME = 'setboard-sync';
@@ -57,22 +58,37 @@ async function fetchWithTimeout(url: string, init?: RequestInit, timeoutMs = 450
 }
 
 /**
- * Registers or updates a match room in the cloud if configured.
- * Never blocks local creation.
+ * Registers a match room in the cloud if configured.
+ * If the server detects a 409 code collision, automatically regenerates a free 6-char code
+ * and persists the updated match locally.
  */
-export async function syncMatchCreated(match: RefereeMatch): Promise<void> {
-  broadcastLocal({ type: 'MATCH_UPDATED', matchCode: match.code });
-  if (!API_URL || !navigator.onLine) return;
+export async function syncMatchCreated(match: RefereeMatch): Promise<RefereeMatch> {
+  let current = match;
+  broadcastLocal({ type: 'MATCH_UPDATED', matchCode: current.code });
+  if (!API_URL || !navigator.onLine) return current;
 
-  try {
-    await fetchWithTimeout(`${API_URL}/api/matches`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(match),
-    });
-  } catch {
-    // Local match works regardless of cloud availability
+  const triedCodes = new Set<string>([current.code]);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      const res = await fetchWithTimeout(`${API_URL}/api/matches`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(current),
+      });
+      if (res.status === 409) {
+        const nextCode = generateMatchCode(triedCodes);
+        triedCodes.add(nextCode);
+        current = { ...current, code: nextCode, updatedAt: Date.now() };
+        await saveMatch(current);
+        broadcastLocal({ type: 'MATCH_UPDATED', matchCode: current.code });
+        continue;
+      }
+      return current;
+    } catch {
+      return current;
+    }
   }
+  return current;
 }
 
 /**

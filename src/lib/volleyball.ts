@@ -276,12 +276,42 @@ export function validateLineup(
   };
 }
 
-const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // Excludes I and O to avoid confusion with 1 and 0
+// 32 unambiguous symbols (excludes 0, O, 1, I, L) -> 32^6 > 1.07 billion combinations
+const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
-export function generateMatchCode(): string {
-  const digits = Math.floor(1000 + Math.random() * 9000);
-  const letter = CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)];
-  return `${digits}${letter}`;
+function randomInt(max: number): number {
+  if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    const arr = new Uint32Array(1);
+    const limit = Math.floor(0x100000000 / max) * max;
+    let val = 0;
+    do {
+      globalThis.crypto.getRandomValues(arr);
+      val = arr[0];
+    } while (val >= limit);
+    return val % max;
+  }
+  return Math.floor(Math.random() * max);
+}
+
+export function generateMatchCode(existingCodes?: Iterable<string>): string {
+  const taken = new Set<string>();
+  if (existingCodes) {
+    for (const c of existingCodes) {
+      taken.add(c.toUpperCase());
+    }
+  }
+  for (let attempt = 0; attempt < 25; attempt++) {
+    let code = '';
+    for (let i = 0; i < 6; i++) {
+      code += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
+    }
+    if (!taken.has(code)) return code;
+  }
+  let fallback = '';
+  for (let i = 0; i < 6; i++) {
+    fallback += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
+  }
+  return fallback;
 }
 
 export function normalizeMatchCode(raw: string): string {
@@ -304,11 +334,14 @@ export function createNewMatch(params: {
   mode: GameMode;
   category?: string;
   code?: string;
+  existingCodes?: Iterable<string>;
 }): RefereeMatch {
   const now = Date.now();
   return {
     id: crypto.randomUUID(),
-    code: params.code ? normalizeMatchCode(params.code) : generateMatchCode(),
+    code: params.code
+      ? normalizeMatchCode(params.code)
+      : generateMatchCode(params.existingCodes),
     mode: params.mode,
     teamAName: params.teamAName.trim() || 'Equipo Local',
     teamBName: params.teamBName.trim() || 'Equipo Visitante',

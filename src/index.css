@@ -15,7 +15,7 @@
       transparent 70%
     );
     color: #0f172a;
-    overscroll-behavior-y: contain;
+    overscroll-behavior-y: none;
     font-family:
       'Plus Jakarta Sans',
       -apple-system,

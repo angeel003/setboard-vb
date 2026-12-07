@@ -24,6 +24,12 @@ export interface TeamRoster {
   updatedAt: number;
 }
 
+export interface LineupDraftSetSnapshot {
+  positions: Record<number, number | null>;
+  liberos: [number | null, number | null];
+  captainNumber: number | null;
+}
+
 export interface LineupDraft {
   id: string; // e.g. "active"
   matchCode: string;
@@ -35,6 +41,7 @@ export interface LineupDraft {
   positions: Record<number, number | null>;
   liberos: [number | null, number | null];
   captainNumber: number | null;
+  setHistory?: Partial<Record<SetNumber, LineupDraftSetSnapshot>>;
   updatedAt: number;
 }
 

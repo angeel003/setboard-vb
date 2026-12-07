@@ -25,6 +25,10 @@ import {
 } from './services/sync';
 import { TopBar } from './components/TopBar';
 import { InstallAndBackupModal } from './components/InstallAndBackupModal';
+import {
+  ConfirmLeaveModal,
+  type LeaveWarningInfo,
+} from './components/ConfirmLeaveModal';
 import { HomeView } from './views/HomeView';
 import { CoachView } from './views/CoachView';
 import { RefereeListView } from './views/RefereeListView';
@@ -48,8 +52,35 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+const NAV_STORAGE_KEY = 'setboard:nav-state';
+
+function loadSavedScreen(): Screen {
+  if (typeof window === 'undefined') return { view: 'home' };
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('join') || params.get('team')) {
+    return { view: 'home' };
+  }
+  try {
+    const raw = window.localStorage.getItem(NAV_STORAGE_KEY);
+    if (!raw) return { view: 'home' };
+    const parsed = JSON.parse(raw) as Screen;
+    if (
+      parsed.view === 'home' ||
+      parsed.view === 'coach' ||
+      parsed.view === 'referee-list' ||
+      (parsed.view === 'referee-match' && typeof parsed.matchId === 'string')
+    ) {
+      return parsed;
+    }
+  } catch {
+    // Ignore invalid nav cache
+  }
+  return { view: 'home' };
+}
+
 export function App() {
-  const [screen, setScreen] = useState<Screen>({ view: 'home' });
+  const [screen, setScreen] = useState<Screen>(loadSavedScreen);
+  const [dataLoaded, setDataLoaded] = useState(false);
   const [teams, setTeams] = useState<TeamRoster[]>([]);
   const [templates, setTemplates] = useState<SavedLineupTemplate[]>([]);
   const [matches, setMatches] = useState<RefereeMatch[]>([]);
@@ -61,6 +92,8 @@ export function App() {
   const [installPrompt, setInstallPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [showInstallBackup, setShowInstallBackup] = useState(false);
+  const [leaveWarning, setLeaveWarning] = useState<LeaveWarningInfo | null>(null);
+  const [pendingBackScreen, setPendingBackScreen] = useState<Screen | null>(null);
 
   const isStandalone =
     typeof window !== 'undefined' &&
@@ -78,9 +111,29 @@ export function App() {
     setTemplates(tpl);
     setMatches(m);
     setPendingCount(ob.length);
+    setDataLoaded(true);
   }, []);
 
-  // Boot: request persistent storage, load IndexedDB, parse ?join=...
+  // Persist current screen so accidental reload drops right back into the exact screen
+  useEffect(() => {
+    try {
+      const toStore: Screen =
+        screen.view === 'coach'
+          ? {
+              view: 'coach',
+              joinCode: screen.joinCode,
+              joinMode: screen.joinMode,
+              subTab: screen.subTab,
+              teamId: screen.teamId,
+            }
+          : screen;
+      window.localStorage.setItem(NAV_STORAGE_KEY, JSON.stringify(toStore));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [screen]);
+
+  // Boot: request persistent storage, load IndexedDB, parse ?join=... / ?team=...
   useEffect(() => {
     requestPersistentStorage().then(setIsPersisted);
     isStoragePersisted().then((p) => {
@@ -111,6 +164,7 @@ export function App() {
 
     if (join) {
       const modeParam = params.get('mode') === '4x4' ? '4x4' : '6x6';
+      window.history.replaceState({}, '', window.location.pathname);
       setScreen({
         view: 'coach',
         joinCode: normalizeMatchCode(join),
@@ -147,6 +201,35 @@ export function App() {
     };
   }, [refreshData]);
 
+  const activeMatch =
+    screen.view === 'referee-match'
+      ? matches.find((m) => m.id === screen.matchId)
+      : undefined;
+
+  // If saved match ID no longer exists after IndexedDB finishes loading, return to referee list
+  useEffect(() => {
+    if (dataLoaded && screen.view === 'referee-match' && !activeMatch) {
+      setScreen({ view: 'referee-list' });
+    }
+  }, [dataLoaded, screen, activeMatch]);
+
+  const navigateNow = useCallback((target: Screen) => {
+    setLeaveWarning(null);
+    setPendingBackScreen(null);
+    setScreen(target);
+  }, []);
+
+  const requestBackTo = useCallback(
+    (target: Screen) => {
+      if (leaveWarning) {
+        setPendingBackScreen(target);
+      } else {
+        navigateNow(target);
+      }
+    },
+    [leaveWarning, navigateNow]
+  );
+
   const handleLoadDemo = async () => {
     const demo = createDemoData();
     await Promise.all([
@@ -165,33 +248,28 @@ export function App() {
     setInstallPrompt(null);
   };
 
-  const activeMatch =
-    screen.view === 'referee-match'
-      ? matches.find((m) => m.id === screen.matchId)
-      : undefined;
-
   const headerInfo = (() => {
     if (screen.view === 'coach') {
       return {
         title: 'Entrenador · Alineaciones',
         subtitle: 'Autoguardado local al instante',
-        onBack: () => setScreen({ view: 'home' }),
+        onBack: () => requestBackTo({ view: 'home' }),
       };
     }
     if (screen.view === 'referee-list') {
       return {
         title: 'Árbitro · Partidos',
         subtitle: 'Gestión de encuentros y QR',
-        onBack: () => setScreen({ view: 'home' }),
+        onBack: () => requestBackTo({ view: 'home' }),
       };
     }
     if (screen.view === 'referee-match') {
       return {
-        title: activeMatch ? `Partido #${activeMatch.code}` : 'Partido',
+        title: activeMatch ? `Partido #${activeMatch.code}` : 'Cargando partido...',
         subtitle: activeMatch
           ? `${activeMatch.teamAName} vs ${activeMatch.teamBName}`
           : undefined,
-        onBack: () => setScreen({ view: 'referee-list' }),
+        onBack: () => requestBackTo({ view: 'referee-list' }),
       };
     }
     return {
@@ -202,7 +280,7 @@ export function App() {
   })();
 
   return (
-    <div className="min-h-screen bg-[#F4F5F7] text-zinc-900">
+    <div className="min-h-screen bg-[#EFF2F7] text-slate-900">
       <TopBar
         title={headerInfo.title}
         subtitle={headerInfo.subtitle}
@@ -219,10 +297,12 @@ export function App() {
           matches={matches}
           teams={teams}
           templateCount={templates.length}
-          onGoReferee={() => setScreen({ view: 'referee-list' })}
-          onOpenMatch={(matchId) => setScreen({ view: 'referee-match', matchId })}
+          onGoReferee={() => navigateNow({ view: 'referee-list' })}
+          onOpenMatch={(matchId) =>
+            navigateNow({ view: 'referee-match', matchId })
+          }
           onGoCoach={(opts) =>
-            setScreen({
+            navigateNow({
               view: 'coach',
               subTab: opts?.subTab,
               teamId: opts?.teamId,
@@ -246,6 +326,7 @@ export function App() {
           initialSubTab={screen.subTab}
           initialTeamId={screen.teamId}
           initialNotice={screen.notice}
+          onLeaveWarningChange={setLeaveWarning}
           onRefreshData={refreshData}
         />
       )}
@@ -253,7 +334,10 @@ export function App() {
       {screen.view === 'referee-list' && (
         <RefereeListView
           matches={matches}
-          onOpenMatch={(matchId) => setScreen({ view: 'referee-match', matchId })}
+          onOpenMatch={(matchId) =>
+            navigateNow({ view: 'referee-match', matchId })
+          }
+          onLeaveWarningChange={setLeaveWarning}
           onRefreshData={refreshData}
         />
       )}
@@ -267,8 +351,20 @@ export function App() {
             );
             await refreshData();
           }}
+          onLeaveWarningChange={setLeaveWarning}
         />
       )}
+
+      <ConfirmLeaveModal
+        open={pendingBackScreen !== null}
+        warning={leaveWarning}
+        onStay={() => setPendingBackScreen(null)}
+        onConfirmLeave={() => {
+          if (pendingBackScreen) {
+            navigateNow(pendingBackScreen);
+          }
+        }}
+      />
 
       <InstallAndBackupModal
         open={showInstallBackup}

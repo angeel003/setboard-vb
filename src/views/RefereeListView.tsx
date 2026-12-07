@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Calendar, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import type { GameMode, RefereeMatch } from '../types/volleyball';
 import {
@@ -9,23 +9,74 @@ import {
 } from '../lib/volleyball';
 import { deleteMatch, saveMatch } from '../lib/storage';
 import { syncMatchCreated } from '../services/sync';
+import type { LeaveWarningInfo } from '../components/ConfirmLeaveModal';
+
+const REF_FORM_KEY = 'setboard:ref-new-match';
+
+interface RefNewFormCache {
+  showNewForm?: boolean;
+  teamAName?: string;
+  teamBName?: string;
+  category?: string;
+  mode?: GameMode;
+}
+
+function loadRefNewForm(): RefNewFormCache {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.sessionStorage.getItem(REF_FORM_KEY);
+    return raw ? (JSON.parse(raw) as RefNewFormCache) : {};
+  } catch {
+    return {};
+  }
+}
 
 interface RefereeListViewProps {
   matches: RefereeMatch[];
   onOpenMatch: (matchId: string) => void;
+  onLeaveWarningChange?: (warning: LeaveWarningInfo | null) => void;
   onRefreshData: () => Promise<void>;
 }
 
 export function RefereeListView({
   matches,
   onOpenMatch,
+  onLeaveWarningChange,
   onRefreshData,
 }: RefereeListViewProps) {
-  const [showNewForm, setShowNewForm] = useState(matches.length === 0);
-  const [teamAName, setTeamAName] = useState('');
-  const [teamBName, setTeamBName] = useState('');
-  const [category, setCategory] = useState('');
-  const [mode, setMode] = useState<GameMode>('6x6');
+  const initialForm = loadRefNewForm();
+  const [showNewForm, setShowNewForm] = useState(
+    initialForm.showNewForm ?? matches.length === 0
+  );
+  const [teamAName, setTeamAName] = useState(initialForm.teamAName || '');
+  const [teamBName, setTeamBName] = useState(initialForm.teamBName || '');
+  const [category, setCategory] = useState(initialForm.category || '');
+  const [mode, setMode] = useState<GameMode>(initialForm.mode || '6x6');
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(
+        REF_FORM_KEY,
+        JSON.stringify({ showNewForm, teamAName, teamBName, category, mode })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [showNewForm, teamAName, teamBName, category, mode]);
+
+  useEffect(() => {
+    if (!onLeaveWarningChange) return;
+    if (showNewForm && (teamAName.trim() || teamBName.trim() || category.trim())) {
+      onLeaveWarningChange({
+        title: 'Partido sin crear',
+        message:
+          'Has escrito datos para un nuevo partido que aún no has creado. Si retrocedes ahora, se descartará este formulario.',
+      });
+    } else {
+      onLeaveWarningChange(null);
+    }
+    return () => onLeaveWarningChange(null);
+  }, [onLeaveWarningChange, showNewForm, teamAName, teamBName, category]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,15 +85,21 @@ export function RefereeListView({
       teamBName: teamBName || 'Equipo Visitante',
       mode,
       category,
+      existingCodes: matches.map((m) => m.code),
     });
     await saveMatch(match);
-    await syncMatchCreated(match);
+    const syncedMatch = await syncMatchCreated(match);
     await onRefreshData();
     setTeamAName('');
     setTeamBName('');
     setCategory('');
     setShowNewForm(false);
-    onOpenMatch(match.id);
+    try {
+      window.sessionStorage.removeItem(REF_FORM_KEY);
+    } catch {
+      // Ignore
+    }
+    onOpenMatch(syncedMatch.id);
   };
 
   return (
@@ -136,7 +193,12 @@ export function RefereeListView({
           <div className="mt-4 flex justify-end gap-2 border-t border-zinc-100 pt-3">
             <button
               type="button"
-              onClick={() => setShowNewForm(false)}
+              onClick={() => {
+                setTeamAName('');
+                setTeamBName('');
+                setCategory('');
+                setShowNewForm(false);
+              }}
               className="h-9 rounded-lg px-3.5 text-xs font-semibold text-zinc-600 hover:bg-zinc-100"
             >
               Cancelar

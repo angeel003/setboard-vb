@@ -45,27 +45,102 @@ import { CourtBoard } from '../components/CourtBoard';
 import { FullCourtBoard, type FullCourtTeamData } from '../components/FullCourtBoard';
 import { QrDisplayModal } from '../components/QrDisplayModal';
 import { QrScannerModal } from '../components/QrScannerModal';
+import type { LeaveWarningInfo } from '../components/ConfirmLeaveModal';
+
+interface RefMatchUiCache {
+  activeSet?: SetNumber;
+  courtViewMode?: 'full' | 'split';
+  focusedSide?: TeamSide | 'both';
+  quickSide?: TeamSide | null;
+  quickZones?: Record<number, string>;
+  quickLib1?: string;
+  quickLib2?: string;
+}
+
+function loadRefMatchCache(matchId: string): RefMatchUiCache {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.sessionStorage.getItem(`setboard:ref-match:${matchId}`);
+    return raw ? (JSON.parse(raw) as RefMatchUiCache) : {};
+  } catch {
+    return {};
+  }
+}
 
 interface RefereeMatchViewProps {
   match: RefereeMatch;
   onUpdateMatch: (match: RefereeMatch) => Promise<void>;
+  onLeaveWarningChange?: (warning: LeaveWarningInfo | null) => void;
 }
 
 export function RefereeMatchView({
   match,
   onUpdateMatch,
+  onLeaveWarningChange,
 }: RefereeMatchViewProps) {
-  const [activeSet, setActiveSet] = useState<SetNumber>(1);
-  const [courtViewMode, setCourtViewMode] = useState<'full' | 'split'>('full');
-  const [focusedSide, setFocusedSide] = useState<TeamSide | 'both'>('A');
+  const cachedUi = loadRefMatchCache(match.id);
+  const [activeSet, setActiveSet] = useState<SetNumber>(cachedUi.activeSet || 1);
+  const [courtViewMode, setCourtViewMode] = useState<'full' | 'split'>(
+    cachedUi.courtViewMode || 'full'
+  );
+  const [focusedSide, setFocusedSide] = useState<TeamSide | 'both'>(
+    cachedUi.focusedSide || 'A'
+  );
   const [showInviteQr, setShowInviteQr] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
-  const [quickSide, setQuickSide] = useState<TeamSide | null>(null);
-  const [quickZones, setQuickZones] = useState<Record<number, string>>({});
-  const [quickLib1, setQuickLib1] = useState('');
-  const [quickLib2, setQuickLib2] = useState('');
+  const [quickSide, setQuickSide] = useState<TeamSide | null>(
+    cachedUi.quickSide ?? null
+  );
+  const [quickZones, setQuickZones] = useState<Record<number, string>>(
+    cachedUi.quickZones || {}
+  );
+  const [quickLib1, setQuickLib1] = useState(cachedUi.quickLib1 || '');
+  const [quickLib2, setQuickLib2] = useState(cachedUi.quickLib2 || '');
   const [quickError, setQuickError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const payload: RefMatchUiCache = {
+        activeSet,
+        courtViewMode,
+        focusedSide,
+        quickSide,
+        quickZones,
+        quickLib1,
+        quickLib2,
+      };
+      window.sessionStorage.setItem(
+        `setboard:ref-match:${match.id}`,
+        JSON.stringify(payload)
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [
+    match.id,
+    activeSet,
+    courtViewMode,
+    focusedSide,
+    quickSide,
+    quickZones,
+    quickLib1,
+    quickLib2,
+  ]);
+
+  useEffect(() => {
+    if (!onLeaveWarningChange) return;
+    if (quickSide !== null) {
+      onLeaveWarningChange({
+        title: 'Entrada manual abierta',
+        message:
+          'Tienes una alineación manual abierta sin guardar todavía. Si retrocedes ahora, se perderán los dorsales que estés escribiendo en ese cuadro.',
+      });
+    } else {
+      onLeaveWarningChange(null);
+    }
+    return () => onLeaveWarningChange(null);
+  }, [onLeaveWarningChange, quickSide]);
 
   const showToast = (msg: string) => {
     setToast(msg);

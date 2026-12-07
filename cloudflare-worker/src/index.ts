@@ -30,7 +30,7 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
-const TTL_SECONDS = 60 * 60 * 24 * 14; // 14 days
+const TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days so expired codes recycle automatically
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -50,7 +50,10 @@ export default {
       const key = `match:${code}`;
       const existing = await env.MATCHES_KV.get<StoredMatch>(key, 'json');
       if (existing) {
-        return json(existing, 200);
+        if (existing.id && body.id && existing.id === body.id) {
+          return json(existing, 200);
+        }
+        return json({ error: 'Código de partido en uso', code }, 409);
       }
 
       const stored: StoredMatch = {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyRotationSteps,
   detectRedesignatedLiberos,
+  generateMatchCode,
   getCourtGridRows,
   rotatePositions,
   validateLineup,
@@ -142,5 +143,16 @@ describe('volleyball rotation & rules', () => {
     expect(clean.valid).toBe(true);
     expect(clean.errors).toHaveLength(0);
     expect(clean.warnings).toHaveLength(0);
+  });
+
+  it('generates 6-char unambiguous crypto match codes and avoids existing collisions', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 100; i++) {
+      const code = generateMatchCode(seen);
+      expect(code).toMatch(/^[2-9A-HJ-NP-Z]{6}$/);
+      expect(code).not.toMatch(/[0O1IL]/);
+      expect(seen.has(code)).toBe(false);
+      seen.add(code);
+    }
   });
 });

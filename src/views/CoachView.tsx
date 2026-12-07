@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookmarkPlus,
@@ -62,6 +62,31 @@ import { CourtBoard } from '../components/CourtBoard';
 import { ZonePickerModal } from '../components/ZonePickerModal';
 import { QrDisplayModal } from '../components/QrDisplayModal';
 import { QrScannerModal } from '../components/QrScannerModal';
+import type { LeaveWarningInfo } from '../components/ConfirmLeaveModal';
+
+const COACH_UI_STORAGE_KEY = 'setboard:coach-ui';
+
+interface CoachUiCache {
+  subTab?: 'lineup' | 'teams';
+  editingTeamId?: string | null;
+  teamNameInput?: string;
+  teamCatInput?: string;
+  teamModeInput?: GameMode;
+  teamColorInput?: string;
+  newPlayerNumber?: string;
+  newPlayerName?: string;
+  newPlayerRole?: PlayerRole;
+}
+
+function loadCoachUiCache(): CoachUiCache {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.sessionStorage.getItem(COACH_UI_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as CoachUiCache) : {};
+  } catch {
+    return {};
+  }
+}
 
 interface CoachViewProps {
   teams: TeamRoster[];
@@ -71,6 +96,7 @@ interface CoachViewProps {
   initialSubTab?: 'lineup' | 'teams';
   initialTeamId?: string;
   initialNotice?: string;
+  onLeaveWarningChange?: (warning: LeaveWarningInfo | null) => void;
   onRefreshData: () => Promise<void>;
 }
 
@@ -79,12 +105,16 @@ export function CoachView({
   templates,
   initialJoinCode,
   initialJoinMode,
-  initialSubTab = 'lineup',
+  initialSubTab,
   initialTeamId,
   initialNotice,
+  onLeaveWarningChange,
   onRefreshData,
 }: CoachViewProps) {
-  const [subTab, setSubTab] = useState<'lineup' | 'teams'>(initialSubTab);
+  const initialUi = useMemo(() => loadCoachUiCache(), []);
+  const [subTab, setSubTab] = useState<'lineup' | 'teams'>(
+    initialSubTab ?? initialUi.subTab ?? 'lineup'
+  );
 
   // Lineup Builder State (persisted automatically to IndexedDB drafts)
   const [loadedDraft, setLoadedDraft] = useState(false);
@@ -124,15 +154,27 @@ export function CoachView({
   const [showTemplates, setShowTemplates] = useState(false);
   const [toast, setToast] = useState<{ kind: 'ok' | 'warn'; text: string } | null>(null);
 
-  // Team Editor State
-  const [editingTeamId, setEditingTeamId] = useState<string | null>(initialTeamId || null);
-  const [teamNameInput, setTeamNameInput] = useState('');
-  const [teamCatInput, setTeamCatInput] = useState('');
-  const [teamModeInput, setTeamModeInput] = useState<GameMode>('6x6');
-  const [teamColorInput, setTeamColorInput] = useState(TEAM_COLORS[0].hex);
-  const [newPlayerNumber, setNewPlayerNumber] = useState('');
-  const [newPlayerName, setNewPlayerName] = useState('');
-  const [newPlayerRole, setNewPlayerRole] = useState<PlayerRole>('REC');
+  // Team Editor State (persisted in sessionStorage across accidental reload)
+  const [editingTeamId, setEditingTeamId] = useState<string | null>(
+    initialTeamId ?? initialUi.editingTeamId ?? null
+  );
+  const [teamNameInput, setTeamNameInput] = useState(initialUi.teamNameInput || '');
+  const [teamCatInput, setTeamCatInput] = useState(initialUi.teamCatInput || '');
+  const [teamModeInput, setTeamModeInput] = useState<GameMode>(
+    initialUi.teamModeInput || '6x6'
+  );
+  const [teamColorInput, setTeamColorInput] = useState(
+    initialUi.teamColorInput || TEAM_COLORS[0].hex
+  );
+  const [newPlayerNumber, setNewPlayerNumber] = useState(
+    initialUi.newPlayerNumber || ''
+  );
+  const [newPlayerName, setNewPlayerName] = useState(initialUi.newPlayerName || '');
+  const [newPlayerRole, setNewPlayerRole] = useState<PlayerRole>(
+    initialUi.newPlayerRole || 'REC'
+  );
+  const [hasUnsentChanges, setHasUnsentChanges] = useState(false);
+  const skipNextDirtyRef = useRef(true);
 
   const showToast = (kind: 'ok' | 'warn', text: string) => {
     setToast({ kind, text });
@@ -162,17 +204,19 @@ export function CoachView({
         if (!initialJoinMode) setMode(draft.mode || '6x6');
         setSetNumber(draft.setNumber || 1);
         setSide(draft.side || 'A');
-        setSelectedTeamId(draft.teamId || '');
+        if (!initialTeamId) setSelectedTeamId(draft.teamId || '');
         setPositions(draft.positions || createEmptyPositions(draft.mode || '6x6'));
         setLiberos(draft.liberos || [null, null]);
         setCaptainNumber(draft.captainNumber ?? null);
+        if (draft.setHistory) setSetHistory(draft.setHistory);
       }
+      skipNextDirtyRef.current = true;
       setLoadedDraft(true);
     });
     return () => {
       mounted = false;
     };
-  }, [initialJoinCode, initialJoinMode]);
+  }, [initialJoinCode, initialJoinMode, initialTeamId]);
 
   // Select first team automatically if none selected
   useEffect(() => {
@@ -186,9 +230,14 @@ export function CoachView({
     [teams, selectedTeamId]
   );
 
-  // Instant autosave on every single change
+  // Instant autosave on every single change (including setHistory)
   useEffect(() => {
     if (!loadedDraft) return;
+    if (skipNextDirtyRef.current) {
+      skipNextDirtyRef.current = false;
+    } else {
+      setHasUnsentChanges(true);
+    }
     const draft: LineupDraft = {
       id: 'active',
       matchCode,
@@ -200,6 +249,7 @@ export function CoachView({
       positions,
       liberos,
       captainNumber,
+      setHistory,
       updatedAt: Date.now(),
     };
     saveDraft(draft);
@@ -214,6 +264,74 @@ export function CoachView({
     positions,
     liberos,
     captainNumber,
+    setHistory,
+  ]);
+
+  // Persist coach subTab & unsaved team/player form inputs across reload
+  useEffect(() => {
+    try {
+      const payload: CoachUiCache = {
+        subTab,
+        editingTeamId,
+        teamNameInput,
+        teamCatInput,
+        teamModeInput,
+        teamColorInput,
+        newPlayerNumber,
+        newPlayerName,
+        newPlayerRole,
+      };
+      window.sessionStorage.setItem(COACH_UI_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [
+    subTab,
+    editingTeamId,
+    teamNameInput,
+    teamCatInput,
+    teamModeInput,
+    teamColorInput,
+    newPlayerNumber,
+    newPlayerName,
+    newPlayerRole,
+  ]);
+
+  // Report leave warning to App when user presses Back arrow with unsaved/unsent edits
+  useEffect(() => {
+    if (!onLeaveWarningChange) return;
+    const hasFormText = Boolean(
+      teamNameInput.trim() || newPlayerNumber.trim() || newPlayerName.trim()
+    );
+    const hasLineupTokens =
+      Object.values(positions).some((v) => v !== null) ||
+      liberos[0] !== null ||
+      liberos[1] !== null;
+
+    if (hasFormText) {
+      onLeaveWarningChange({
+        title: 'Datos de formulario sin guardar',
+        message:
+          'Has empezado a escribir un equipo o jugador que todavía no has añadido. Si retrocedes ahora, esos campos sin confirmar se perderán.',
+      });
+    } else if (hasUnsentChanges && hasLineupTokens) {
+      onLeaveWarningChange({
+        title: 'Alineación sin enviar',
+        message:
+          'Tu alineación queda guardada automáticamente en el dispositivo, pero aún no la has enviado ni mostrado por QR al árbitro. ¿Seguro que quieres salir?',
+      });
+    } else {
+      onLeaveWarningChange(null);
+    }
+    return () => onLeaveWarningChange(null);
+  }, [
+    onLeaveWarningChange,
+    teamNameInput,
+    newPlayerNumber,
+    newPlayerName,
+    hasUnsentChanges,
+    positions,
+    liberos,
   ]);
 
   const previousSets = useMemo(() => {
@@ -426,6 +544,7 @@ export function CoachView({
     };
 
     const res = await submitLineup(submission);
+    setHasUnsentChanges(false);
     await onRefreshData();
 
     if (res.delivered === 'cloud') {
@@ -447,6 +566,7 @@ export function CoachView({
       return;
     }
     snapshotCurrentSet();
+    setHasUnsentChanges(false);
     setShowQrOut(true);
   };
 
