@@ -1,0 +1,9 @@
+name = "setboard-worker"
+main = "src/index.ts"
+compatibility_date = "2025-02-14"
+
+# Crea el namespace KV con: npx wrangler kv namespace create MATCHES_KV
+# y sustituye el id abajo antes de desplegar.
+[[kv_namespaces]]
+binding = "MATCHES_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
