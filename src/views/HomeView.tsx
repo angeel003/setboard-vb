@@ -455,7 +455,9 @@ export function HomeView({
           payload={encodeTeamCompact(sharingTeam)}
           shareUrl={encodeTeamShareUrl(
             sharingTeam,
-            typeof window !== 'undefined' ? window.location.origin : ''
+            typeof window !== 'undefined'
+              ? `${window.location.origin}${window.location.pathname}`
+              : ''
           )}
           onDownloadFile={() => {
             const json = exportTeamFileJson(sharingTeam);
