@@ -165,11 +165,11 @@ export function RefereeListView({
           {matches.map((match) => (
             <div
               key={match.id}
-              className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-white p-4 transition hover:border-zinc-300"
+              className="surface-card flex flex-col justify-between rounded-2xl p-4 transition hover:-translate-y-0.5"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-md bg-zinc-900 px-2.5 py-1 font-mono text-xs font-bold tabular-nums tracking-wider text-white">
+                  <span className="rounded-lg bg-[#0D1B2A] px-2.5 py-1 font-display text-sm font-extrabold tracking-wider text-white">
                     #{match.code}
                   </span>
                   <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-500">
@@ -230,10 +230,10 @@ export function RefereeListView({
                 <button
                   type="button"
                   onClick={() => onOpenMatch(match.id)}
-                  className="flex h-9 flex-1 items-center justify-between rounded-xl bg-zinc-900 px-3 text-xs font-semibold text-white active:scale-[0.99]"
+                  className="flex h-9 flex-1 items-center justify-between rounded-xl bg-[#173F68] px-3 text-xs font-bold text-white hover:bg-[#1E4F80] active:scale-[0.99]"
                 >
                   <span>Abrir partido</span>
-                  <ChevronRight className="h-4 w-4 text-zinc-400" />
+                  <ChevronRight className="h-4 w-4 text-sky-200" />
                 </button>
                 <button
                   type="button"

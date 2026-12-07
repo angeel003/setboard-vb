@@ -23,6 +23,20 @@ interface CourtBoardProps {
   onSwapZones?: (fromZone: number, toZone: number) => void;
 }
 
+const DIAMOND_COORDS_NORMAL: Record<number, { left: string; top: string }> = {
+  3: { left: '50%', top: '20%' },
+  4: { left: '21%', top: '50%' },
+  2: { left: '79%', top: '50%' },
+  1: { left: '50%', top: '81%' },
+};
+
+const DIAMOND_COORDS_MIRRORED: Record<number, { left: string; top: string }> = {
+  1: { left: '50%', top: '20%' },
+  2: { left: '21%', top: '50%' },
+  4: { left: '79%', top: '50%' },
+  3: { left: '50%', top: '81%' },
+};
+
 export function CourtBoard({
   mode,
   positions,
@@ -82,16 +96,16 @@ export function CourtBoard({
   };
 
   const NetStrip = () => (
-    <div className="relative flex h-5 items-center justify-center court-net border-y border-white/80">
+    <div className="relative flex h-5 items-center justify-center court-net border-y border-white/85">
       <span className="net-antenna absolute top-0 bottom-0 left-0" />
-      <span className="rounded bg-zinc-950/90 px-2 py-0.5 text-[9px] font-bold tracking-[0.26em] text-zinc-200 uppercase">
+      <span className="rounded bg-slate-950/90 px-2 py-0.5 text-[9px] font-bold tracking-[0.28em] text-slate-200 uppercase">
         RED
       </span>
       <span className="net-antenna absolute top-0 bottom-0 right-0" />
     </div>
   );
 
-  const renderZoneCell = (zone: number, colClass = '') => {
+  const renderZoneToken = (zone: number, isDiamond = false) => {
     const num = positions[zone] ?? null;
     const player = getPlayerByNumber(num);
     const isSelected = selectedZone === zone;
@@ -114,35 +128,49 @@ export function CourtBoard({
         onDragLeave={() => setDragOverZone(null)}
         onDrop={(e) => handleDropZone(e, zone)}
         onClick={() => onZoneClick?.(zone)}
-        className={`group relative flex flex-col items-center justify-center rounded-lg transition-all duration-150 ${colClass} ${
-          compact ? 'min-h-[62px] p-1' : 'min-h-[82px] p-1.5 sm:min-h-[90px]'
+        className={`group relative flex flex-col items-center justify-center rounded-xl transition-all duration-150 ${
+          isDiamond
+            ? compact
+              ? 'h-[58px] w-[72px]'
+              : 'h-[68px] w-[84px]'
+            : compact
+              ? 'min-h-[64px] p-1'
+              : 'min-h-[82px] p-1.5 sm:min-h-[90px]'
         } ${
           readOnly
             ? 'cursor-default'
             : 'cursor-pointer active:scale-95 hover:bg-black/5'
         } ${
           isSelected
-            ? 'bg-zinc-950/15 ring-2 ring-white shadow-inner'
+            ? 'bg-slate-950/20 ring-2 ring-white shadow-inner'
             : isDragTarget
               ? 'bg-emerald-500/25 ring-2 ring-white'
               : ''
         }`}
       >
+        {/* Roman Zone label */}
         <span
-          className={`pointer-events-none absolute top-1 left-1.5 font-bold ${
-            compact ? 'text-[10px]' : 'text-[11px]'
-          } text-white/75`}
+          className={`pointer-events-none absolute font-bold text-white/80 ${
+            isDiamond
+              ? 'top-0.5 left-1 text-[9px]'
+              : compact
+                ? 'top-1 left-1.5 text-[10px]'
+                : 'top-1 left-1.5 text-[11px]'
+          }`}
         >
           {ROMAN_ZONES[zone]}
         </span>
 
+        {/* Server indicator on Zone I */}
         {isServerZone && (
           <span
             title="Zona de saque (I)"
-            className={`pointer-events-none absolute top-1 right-1.5 rounded px-1.5 py-0.5 text-[9px] font-bold tracking-wide uppercase ${
+            className={`pointer-events-none absolute rounded px-1 py-0.5 text-[8px] font-bold tracking-wide uppercase ${
+              isDiamond ? 'top-0.5 right-0.5' : 'top-1 right-1'
+            } ${
               isServing
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'bg-zinc-950/25 text-white/90'
+                ? 'bg-emerald-500 text-white shadow-xs'
+                : 'bg-slate-950/30 text-white/95'
             }`}
           >
             {isServing ? 'Saca' : 'Saque'}
@@ -153,9 +181,11 @@ export function CourtBoard({
           <div className="flex flex-col items-center gap-0.5">
             <div
               style={{ backgroundColor: teamColor }}
-              className={`relative flex flex-col items-center justify-center rounded-full font-extrabold tabular-nums text-white shadow-md ring-2 ring-white transition-transform duration-150 ${
-                compact ? 'h-10 w-10 text-base' : 'h-12 w-12 text-lg sm:h-13 sm:w-13 sm:text-xl'
-              } ${isSelected ? 'scale-105 ring-zinc-950' : ''}`}
+              className={`jersey-disc relative flex flex-col items-center justify-center rounded-full font-display font-extrabold text-white ring-2 ring-white transition-transform duration-150 ${
+                compact || isDiamond
+                  ? 'h-10 w-10 text-xl'
+                  : 'h-12 w-12 text-2xl sm:h-[52px] sm:w-[52px] sm:text-[26px]'
+              } ${isSelected ? 'scale-105 ring-slate-950' : ''}`}
             >
               <span className="leading-none">{num}</span>
               {isCap && (
@@ -167,8 +197,8 @@ export function CourtBoard({
             </div>
             {player?.name && (
               <span
-                className={`max-w-[74px] truncate rounded bg-zinc-950/75 px-1.5 py-0.5 font-semibold text-white ${
-                  compact ? 'text-[10px]' : 'text-[11px]'
+                className={`max-w-[74px] truncate rounded-md bg-slate-950/75 px-1.5 py-0.5 font-semibold text-white backdrop-blur-xs ${
+                  compact || isDiamond ? 'text-[9px]' : 'text-[10px]'
                 }`}
               >
                 {player.name.split(' ')[0]}
@@ -177,8 +207,10 @@ export function CourtBoard({
           </div>
         ) : (
           <div
-            className={`flex items-center justify-center rounded-full border-2 border-dashed border-white/70 bg-white/15 text-white/85 ${
-              compact ? 'h-10 w-10 text-xs' : 'h-12 w-12 text-sm sm:h-13 sm:w-13'
+            className={`flex items-center justify-center rounded-full border-2 border-dashed border-white/75 bg-white/15 text-white/90 transition group-hover:bg-white/25 ${
+              compact || isDiamond
+                ? 'h-10 w-10 text-sm'
+                : 'h-12 w-12 text-base sm:h-[52px] sm:w-[52px]'
             }`}
           >
             <span className="font-semibold">{readOnly ? '—' : '+'}</span>
@@ -188,76 +220,86 @@ export function CourtBoard({
     );
   };
 
+  const diamondCoords = mirrored ? DIAMOND_COORDS_MIRRORED : DIAMOND_COORDS_NORMAL;
+
   return (
     <div className="w-full select-none">
       {teamLabel && (
         <div className="mb-1.5 flex items-center justify-between px-0.5">
           <div className="flex items-center gap-2">
             <span
-              className="h-2.5 w-2.5 rounded-full"
+              className="h-2.5 w-2.5 rounded-full ring-2 ring-white shadow-2xs"
               style={{ backgroundColor: teamColor }}
             />
-            <span className="text-xs font-bold tracking-wide text-zinc-800 uppercase">
+            <span className="text-xs font-extrabold tracking-wide text-slate-800 uppercase">
               {teamLabel}
             </span>
           </div>
           {captainNumber && (
-            <span className="inline-flex items-center gap-1 rounded border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-semibold tabular-nums text-zinc-700">
-              <span className="font-bold underline decoration-2">C</span>
+            <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-700 shadow-2xs">
+              <span className="font-extrabold underline decoration-2">C</span>
               <span>#{captainNumber}</span>
             </span>
           )}
         </div>
       )}
 
-      {/* Olympic Taraflex Court: blue free-zone + matte terracotta court + crisp white lines */}
-      <div className="court-freezone overflow-hidden rounded-2xl p-2.5 shadow-sm sm:p-3.5">
-        <div className="court-surface overflow-hidden rounded-sm">
+      {/* Taraflex 2.0 Court */}
+      <div className="court-freezone relative overflow-hidden rounded-2xl p-2.5 sm:p-3.5">
+        <div className="court-surface relative overflow-visible rounded-sm">
           {!mirrored && <NetStrip />}
 
-          <div className="relative p-1.5 sm:p-2">
-            {mode === '6x6' ? (
-              <>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {rows[0].map((z) => renderZoneCell(z))}
-                </div>
-                <div className="relative my-2 border-t-2 border-white">
-                  <span className="absolute -top-2.5 right-1 bg-[#E59A5C] px-1 text-[9px] font-bold tracking-wider text-white/90 uppercase">
-                    3m
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {rows[1].map((z) => renderZoneCell(z))}
-                </div>
-              </>
-            ) : (
-              <div className="relative space-y-1">
-                {/* Subtle diamond guide lines */}
-                <svg
-                  viewBox="0 0 100 100"
-                  preserveAspectRatio="none"
-                  className="pointer-events-none absolute inset-0 h-full w-full opacity-35"
-                >
-                  <polygon
-                    points="50,16 84,50 50,84 16,50"
-                    fill="none"
-                    stroke="#ffffff"
-                    strokeWidth="1.2"
-                    strokeDasharray="3 3"
-                  />
-                </svg>
-                {rows.map((row, rIdx) => (
-                  <div key={rIdx} className="relative z-10 grid grid-cols-3 gap-1.5">
-                    {row.length === 1
-                      ? renderZoneCell(row[0], 'col-start-2')
-                      : row.map((z, idx) =>
-                          renderZoneCell(z, idx === 0 ? 'col-start-1' : 'col-start-3')
-                        )}
-                  </div>
-                ))}
+          {mode === '6x6' ? (
+            <div className="relative p-1.5 sm:p-2">
+              <div className="grid grid-cols-3 gap-1.5">
+                {rows[0].map((z) => renderZoneToken(z))}
               </div>
-            )}
-          </div>
+              {/* Solid 3m line + authentic dashed free-zone extensions */}
+              <div className="relative my-2 border-t-2 border-white">
+                <span className="pointer-events-none absolute -top-[2px] -left-2.5 w-2 border-t-2 border-dashed border-white/80" />
+                <span className="pointer-events-none absolute -top-[2px] -right-2.5 w-2 border-t-2 border-dashed border-white/80" />
+                <span className="absolute -top-2.5 right-1.5 rounded bg-[#E18B49] px-1 text-[9px] font-bold tracking-wider text-white/95 uppercase">
+                  3m
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {rows[1].map((z) => renderZoneToken(z))}
+              </div>
+            </div>
+          ) : (
+            /* Compact 4x4 Diamond (Rombo) */
+            <div
+              className={`relative w-full ${
+                compact ? 'h-[164px]' : 'h-[196px] sm:h-[214px]'
+              }`}
+            >
+              <svg
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                className="pointer-events-none absolute inset-0 h-full w-full opacity-40"
+              >
+                <polygon
+                  points="50,20 79,50 50,81 21,50"
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeWidth="1.2"
+                  strokeDasharray="3 3"
+                />
+              </svg>
+              {[1, 2, 3, 4].map((z) => (
+                <div
+                  key={z}
+                  style={{
+                    left: diamondCoords[z].left,
+                    top: diamondCoords[z].top,
+                  }}
+                  className="absolute -translate-x-1/2 -translate-y-1/2"
+                >
+                  {renderZoneToken(z, true)}
+                </div>
+              ))}
+            </div>
+          )}
 
           {mirrored && <NetStrip />}
         </div>
@@ -265,8 +307,8 @@ export function CourtBoard({
 
       {/* Liberos Bar (6x6 only) */}
       {showLiberos && mode === '6x6' && (
-        <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white px-3 py-2">
-          <span className="text-[11px] font-bold tracking-wide text-zinc-500 uppercase">
+        <div className="surface-card mt-2 flex items-center justify-between gap-2 rounded-xl px-3 py-2">
+          <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
             Líberos
           </span>
           <div className="flex items-center gap-2">
@@ -284,13 +326,15 @@ export function CourtBoard({
                     readOnly ? 'cursor-default' : 'cursor-pointer active:scale-95'
                   } ${
                     libNum !== null
-                      ? 'bg-zinc-900 text-white'
-                      : 'border border-dashed border-zinc-300 bg-zinc-50 text-zinc-500'
-                  } ${isSel ? 'ring-2 ring-sky-600 ring-offset-1' : ''}`}
+                      ? 'bg-slate-900 text-white shadow-2xs'
+                      : 'border border-dashed border-slate-300 bg-slate-50 text-slate-500 hover:bg-slate-100'
+                  } ${isSel ? 'ring-2 ring-[#1E4F80] ring-offset-1' : ''}`}
                 >
-                  <span>{libNum !== null ? `#${libNum}` : `L${slot + 1} +`}</span>
+                  <span className="font-display text-sm">
+                    {libNum !== null ? `#${libNum}` : `L${slot + 1} +`}
+                  </span>
                   {libPlayer?.name && (
-                    <span className="max-w-[68px] truncate text-[11px] font-medium text-zinc-300">
+                    <span className="max-w-[68px] truncate text-[11px] font-medium text-slate-300">
                       {libPlayer.name.split(' ')[0]}
                     </span>
                   )}

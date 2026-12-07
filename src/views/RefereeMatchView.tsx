@@ -476,25 +476,31 @@ export function RefereeMatchView({
           </div>
         )}
 
-        {/* Match Header Card */}
-        <section className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
+        {/* Broadcast Scoreboard Header Card */}
+        <section className="overflow-hidden rounded-2xl bg-[#0D1B2A] p-4 text-white shadow-[0_14px_30px_-14px_rgba(13,27,42,0.5)] sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-zinc-900 px-2.5 py-1 font-mono text-sm font-bold tabular-nums tracking-wider text-white">
+                <span className="rounded-lg bg-white/15 px-2.5 py-0.5 font-display text-base font-extrabold tracking-widest text-white ring-1 ring-white/20">
                   #{match.code}
                 </span>
-                <span className="rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-xs font-semibold text-zinc-700">
+                <span className="rounded-md bg-[#1E4F80] px-2 py-0.5 text-[11px] font-bold text-sky-100">
                   {match.mode}
                 </span>
                 {match.category && (
-                  <span className="text-xs text-zinc-500">{match.category}</span>
+                  <span className="text-xs text-slate-300">{match.category}</span>
                 )}
               </div>
-              <h2 className="mt-2 text-lg font-extrabold tracking-tight text-zinc-900 sm:text-xl">
-                {match.teamAName}{' '}
-                <span className="text-xs font-normal text-zinc-400">vs</span>{' '}
-                {match.teamBName}
+              <h2 className="mt-2 flex flex-wrap items-center gap-2 text-lg font-extrabold tracking-tight sm:text-xl">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
+                  {match.teamAName}
+                </span>
+                <span className="text-xs font-semibold text-slate-400">vs</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-blue-500" />
+                  {match.teamBName}
+                </span>
               </h2>
             </div>
 
@@ -502,18 +508,18 @@ export function RefereeMatchView({
               <button
                 type="button"
                 onClick={() => setShowInviteQr(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-800 hover:bg-zinc-50 active:scale-95"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/10 px-3 text-xs font-semibold text-white ring-1 ring-white/15 transition hover:bg-white/20 active:scale-95"
               >
-                <QrCode className="h-3.5 w-3.5 text-zinc-600" />
+                <QrCode className="h-3.5 w-3.5" />
                 <span>QR partido</span>
               </button>
               <button
                 type="button"
                 onClick={() => setShowScanner(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-zinc-900 px-3 text-xs font-semibold text-white hover:bg-zinc-800 active:scale-95"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#E8995A] px-3 text-xs font-extrabold text-slate-950 shadow-xs transition hover:brightness-105 active:scale-95"
               >
                 <ScanLine className="h-3.5 w-3.5" />
-                <span>Escanear alineación</span>
+                <span>Escanear</span>
               </button>
               {isCloudConfigured() && (
                 <button
@@ -524,7 +530,7 @@ export function RefereeMatchView({
                       showToast('Sincronizado con la nube.');
                     })
                   }
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/10 px-2.5 text-xs font-semibold text-white ring-1 ring-white/15 hover:bg-white/20"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                 </button>
@@ -532,7 +538,7 @@ export function RefereeMatchView({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/10 px-3 text-xs font-semibold text-white ring-1 ring-white/15 hover:bg-white/20"
                 title="Imprimir o guardar en PDF"
               >
                 <Printer className="h-3.5 w-3.5" />
@@ -542,7 +548,7 @@ export function RefereeMatchView({
           </div>
 
           {/* Set Tabs */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
             <div className="flex items-center gap-1">
               {SET_NUMBERS.map((s) => {
                 const st = match.sets[s];
@@ -552,25 +558,25 @@ export function RefereeMatchView({
                     key={s}
                     type="button"
                     onClick={() => setActiveSet(s)}
-                    className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold tabular-nums transition ${
+                    className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-display text-sm font-bold tracking-wide transition ${
                       active
-                        ? 'bg-zinc-900 text-white'
-                        : 'border border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100'
+                        ? 'bg-white text-slate-950 shadow-xs'
+                        : 'bg-white/10 text-slate-200 hover:bg-white/15'
                     }`}
                   >
-                    <span>Set {s}</span>
+                    <span>SET {s}</span>
                     {st.validated ? (
                       <Lock className="h-3 w-3" />
                     ) : (
                       <span className="flex gap-0.5">
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${
-                            st.A ? 'bg-emerald-500' : 'bg-zinc-300'
+                            st.A ? 'bg-emerald-400' : active ? 'bg-slate-300' : 'bg-slate-500'
                           }`}
                         />
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${
-                            st.B ? 'bg-emerald-500' : 'bg-zinc-300'
+                            st.B ? 'bg-emerald-400' : active ? 'bg-slate-300' : 'bg-slate-500'
                           }`}
                         />
                       </span>
@@ -586,8 +592,8 @@ export function RefereeMatchView({
                 onClick={handleToggleFairPlay}
                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
                   match.hideUntilBoth
-                    ? 'border border-amber-300 bg-amber-50 text-amber-900'
-                    : 'border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50'
+                    ? 'bg-amber-400/20 text-amber-200 ring-1 ring-amber-400/40'
+                    : 'bg-white/10 text-slate-200 hover:bg-white/15'
                 }`}
               >
                 {match.hideUntilBoth ? (
@@ -601,7 +607,7 @@ export function RefereeMatchView({
               <button
                 type="button"
                 onClick={handleSwapSides}
-                className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50"
+                className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/15"
               >
                 <ArrowLeftRight className="h-3.5 w-3.5" />
                 <span>Cambio de campo</span>
@@ -612,8 +618,8 @@ export function RefereeMatchView({
                 onClick={handleValidateSet}
                 className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-bold transition ${
                   setState.validated
-                    ? 'bg-emerald-600 text-white'
-                    : 'border border-zinc-900 bg-white text-zinc-900 hover:bg-zinc-50'
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'bg-white text-slate-950 hover:bg-slate-100'
                 }`}
               >
                 {setState.validated ? (

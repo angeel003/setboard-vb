@@ -593,11 +593,11 @@ export function CoachView({
       {subTab === 'lineup' ? (
         <div className="space-y-4">
           {/* Match + Team Controls Card */}
-          <section className="rounded-2xl border border-zinc-200 bg-white p-3.5 sm:p-4">
+          <section className="surface-card rounded-2xl p-3.5 sm:p-4">
             <div className="grid gap-3 sm:grid-cols-2">
               {/* Match Code + QR Scan */}
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   Código del partido
                 </label>
                 <div className="mt-1 flex gap-2">
@@ -607,12 +607,12 @@ export function CoachView({
                     onChange={(e) => setMatchCode(normalizeMatchCode(e.target.value))}
                     placeholder="Ej. 8775K"
                     maxLength={6}
-                    className="h-10 w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 font-mono text-sm font-bold tabular-nums tracking-widest text-zinc-900 uppercase focus:border-zinc-900 focus:bg-white focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-display text-lg font-extrabold tracking-widest text-slate-900 uppercase focus:border-slate-900 focus:bg-white focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowScanMatch(true)}
-                    className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-zinc-900 px-3 text-xs font-semibold text-white active:scale-95"
+                    className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-3 text-xs font-semibold text-white shadow-2xs active:scale-95"
                     title="Escanear QR del árbitro"
                   >
                     <QrCode className="h-4 w-4" />
@@ -624,7 +624,7 @@ export function CoachView({
               {/* Active Team selector + Game Mode */}
               <div className="grid grid-cols-3 gap-2">
                 <div className="col-span-2">
-                  <label className="block text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Plantilla equipo
                   </label>
                   <select
@@ -635,7 +635,7 @@ export function CoachView({
                       const t = teams.find((x) => x.id === id);
                       if (t && t.mode !== mode) switchMode(t.mode);
                     }}
-                    className="mt-1 h-10 w-full rounded-xl border border-zinc-300 bg-zinc-50 px-2.5 text-xs font-semibold text-zinc-900 focus:border-zinc-900 focus:outline-none"
+                    className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none"
                   >
                     <option value="">Entrada libre (sin plantilla)</option>
                     {teams.map((t) => (
@@ -646,10 +646,10 @@ export function CoachView({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Modalidad
                   </label>
-                  <div className="mt-1 grid h-10 grid-cols-2 rounded-xl border border-zinc-200 bg-zinc-100 p-0.5">
+                  <div className="mt-1 grid h-10 grid-cols-2 rounded-xl border border-slate-200 bg-slate-100 p-0.5">
                     {(['6x6', '4x4'] as const).map((m) => (
                       <button
                         key={m}
@@ -657,8 +657,8 @@ export function CoachView({
                         onClick={() => switchMode(m)}
                         className={`rounded-lg text-xs font-bold transition ${
                           mode === m
-                            ? 'bg-white text-zinc-900 shadow-2xs'
-                            : 'text-zinc-600'
+                            ? 'bg-white text-slate-900 shadow-2xs'
+                            : 'text-slate-600'
                         }`}
                       >
                         {m}
@@ -670,9 +670,9 @@ export function CoachView({
             </div>
 
             {/* Set + Local/Visitante */}
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
               <div className="flex items-center gap-1">
-                <span className="mr-1 text-[11px] font-semibold uppercase text-zinc-500">
+                <span className="mr-1 text-[11px] font-bold uppercase text-slate-500">
                   Set:
                 </span>
                 {SET_NUMBERS.map((s) => (
@@ -688,12 +688,12 @@ export function CoachView({
                         setCaptainNumber(setHistory[s]!.captainNumber);
                       }
                     }}
-                    className={`h-8 w-8 rounded-lg text-xs font-bold tabular-nums transition active:scale-95 ${
+                    className={`h-8 w-8 rounded-lg font-display text-sm font-extrabold transition active:scale-95 ${
                       setNumber === s
-                        ? 'bg-zinc-900 text-white'
+                        ? 'bg-[#173F68] text-white shadow-2xs'
                         : setHistory[s]
                           ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
-                          : 'border border-zinc-200 bg-zinc-50 text-zinc-700'
+                          : 'border border-slate-200 bg-slate-50 text-slate-700'
                     }`}
                   >
                     {s}
@@ -701,14 +701,14 @@ export function CoachView({
                 ))}
               </div>
 
-              <div className="grid grid-cols-2 rounded-xl border border-zinc-200 bg-zinc-100 p-0.5">
+              <div className="grid grid-cols-2 rounded-xl border border-slate-200 bg-slate-100 p-0.5">
                 <button
                   type="button"
                   onClick={() => setSide('A')}
                   className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
                     side === 'A'
-                      ? 'bg-white text-zinc-900 shadow-2xs'
-                      : 'text-zinc-600'
+                      ? 'bg-white text-slate-900 shadow-2xs'
+                      : 'text-slate-600'
                   }`}
                 >
                   Local
@@ -718,8 +718,8 @@ export function CoachView({
                   onClick={() => setSide('B')}
                   className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
                     side === 'B'
-                      ? 'bg-white text-zinc-900 shadow-2xs'
-                      : 'text-zinc-600'
+                      ? 'bg-white text-slate-900 shadow-2xs'
+                      : 'text-slate-600'
                   }`}
                 >
                   Visitante
@@ -900,7 +900,7 @@ export function CoachView({
               </div>
 
               {/* Roster Bench */}
-              <div className="rounded-2xl border border-zinc-200 bg-white p-3.5">
+              <div className="surface-card rounded-2xl p-3.5">
                 <div className="mb-2 flex items-center justify-between">
                   <div>
                     <h4 className="text-xs font-extrabold uppercase tracking-wide text-slate-700">
@@ -953,7 +953,7 @@ export function CoachView({
                                 ? '#0f172a'
                                 : activeTeam.color,
                             }}
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-black text-white"
+                            className="jersey-disc flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-lg font-extrabold text-white"
                           >
                             {p.number}
                           </span>
@@ -993,20 +993,20 @@ export function CoachView({
           </div>
 
           {/* Sticky Bottom Action Bar */}
-          <div className="fixed right-0 bottom-0 left-0 z-20 border-t border-zinc-200 bg-white/95 px-3 py-2.5 backdrop-blur-md safe-pb">
+          <div className="fixed right-0 bottom-0 left-0 z-20 border-t border-slate-200/90 bg-white/90 px-3 py-2.5 backdrop-blur-xl safe-pb">
             <div className="mx-auto grid max-w-4xl grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={handleOpenQrOut}
-                className="flex h-11 items-center justify-center gap-2 rounded-xl border border-zinc-300 bg-white text-xs font-bold text-zinc-900 hover:bg-zinc-50 active:scale-[0.99] sm:text-sm"
+                className="flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 shadow-2xs hover:bg-slate-50 active:scale-[0.99] sm:text-sm"
               >
-                <QrCode className="h-4 w-4 text-zinc-700" />
+                <QrCode className="h-4 w-4 text-[#1E4F80]" />
                 <span>QR / Hoja Offline</span>
               </button>
               <button
                 type="button"
                 onClick={handleSendLineup}
-                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-zinc-900 text-xs font-bold text-white hover:bg-zinc-800 active:scale-[0.99] sm:text-sm"
+                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#173F68] to-[#0D1B2A] text-xs font-bold text-white shadow-sm hover:opacity-95 active:scale-[0.99] sm:text-sm"
               >
                 <Send className="h-4 w-4" />
                 <span>Enviar Set {setNumber}</span>

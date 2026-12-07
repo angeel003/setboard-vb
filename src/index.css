@@ -8,11 +8,16 @@
 
   html,
   body {
-    background-color: #f4f5f7;
-    color: #111827;
+    background-color: #eff2f7;
+    background-image: radial-gradient(
+      900px 360px at 50% -80px,
+      rgba(30, 79, 128, 0.08),
+      transparent 70%
+    );
+    color: #0f172a;
     overscroll-behavior-y: contain;
     font-family:
-      'Inter',
+      'Plus Jakarta Sans',
       -apple-system,
       BlinkMacSystemFont,
       'Segoe UI',
@@ -21,25 +26,46 @@
   }
 }
 
+.font-display {
+  font-family:
+    'Barlow Condensed',
+    'Plus Jakarta Sans',
+    ui-sans-serif,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
+.surface-card {
+  background-color: #ffffff;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 8px 24px -12px rgba(15, 23, 42, 0.09);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+}
+
 .court-freezone {
-  background-color: #1e4d7b;
+  background: linear-gradient(160deg, #173f68 0%, #1e4f80 55%, #163b61 100%);
+  box-shadow:
+    0 12px 28px -12px rgba(13, 27, 42, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .court-surface {
-  background-color: #e59a5c;
+  background: linear-gradient(180deg, #e8995a 0%, #e18b49 50%, #da823f 100%);
   border: 2px solid #ffffff;
+  box-shadow: inset 0 0 28px rgba(120, 53, 15, 0.12);
 }
 
 .court-net {
-  background-color: #111827;
+  background-color: #0d1b2a;
   background-image: repeating-linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.16) 0,
-    rgba(255, 255, 255, 0.16) 1px,
+    rgba(255, 255, 255, 0.18) 0,
+    rgba(255, 255, 255, 0.18) 1px,
     transparent 1px,
     transparent 8px
   );
@@ -52,6 +78,12 @@
     #ef4444 0 4px,
     #ffffff 4px 8px
   );
+}
+
+.jersey-disc {
+  box-shadow:
+    0 6px 14px -2px rgba(15, 23, 42, 0.36),
+    inset 0 1px 1px rgba(255, 255, 255, 0.28);
 }
 
 .safe-pb {

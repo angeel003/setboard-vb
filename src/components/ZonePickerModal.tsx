@@ -177,9 +177,9 @@ export function ZonePickerModal({
                     {/* Large circle jersey number on the left */}
                     <div
                       style={{
-                        backgroundColor: p.isLibero ? '#18181b' : teamColor,
+                        backgroundColor: p.isLibero ? '#0f172a' : teamColor,
                       }}
-                      className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-full text-xl font-extrabold tabular-nums text-white shadow-xs ring-2 ring-white"
+                      className="jersey-disc flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-full font-display text-2xl font-extrabold text-white ring-2 ring-white"
                     >
                       <span className="leading-none">{p.number}</span>
                       {p.isCaptain && (
@@ -269,8 +269,8 @@ export function ZonePickerModal({
                   Dorsal
                 </span>
                 <span
-                  className={`text-3xl font-extrabold tabular-nums tracking-tight ${
-                    isDuplicate ? 'text-rose-700' : 'text-zinc-900'
+                  className={`font-display text-3xl font-extrabold tracking-tight ${
+                    isDuplicate ? 'text-rose-700' : 'text-slate-900'
                   }`}
                 >
                   {digits || '—'}
