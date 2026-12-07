@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import { Camera, FileUp, Keyboard, X } from 'lucide-react';
+import { useLockBodyScroll } from '../lib/useLockBodyScroll';
 
 interface QrScannerModalProps {
   open: boolean;
@@ -26,6 +27,8 @@ export function QrScannerModal({
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [manualText, setManualText] = useState('');
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
+
+  useLockBodyScroll(open);
 
   useEffect(() => {
     if (!open) return;
@@ -128,11 +131,11 @@ export function QrScannerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-3"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-none touch-none bg-slate-950/70 p-3 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-3xl bg-white p-4 shadow-2xl sm:p-5"
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain touch-pan-y rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">

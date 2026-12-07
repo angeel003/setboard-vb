@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { exportAllData, importAllData } from '../lib/storage';
+import { useLockBodyScroll } from '../lib/useLockBodyScroll';
 
 interface InstallAndBackupModalProps {
   open: boolean;
@@ -31,6 +32,8 @@ export function InstallAndBackupModal({
 }: InstallAndBackupModalProps) {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+
+  useLockBodyScroll(open);
 
   if (!open) return null;
 
@@ -73,11 +76,11 @@ export function InstallAndBackupModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/55 p-3 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-none touch-none bg-slate-950/55 p-3 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
-        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-5 shadow-xl"
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain touch-pan-y rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">

@@ -7,6 +7,7 @@ import {
   ROLE_LABELS,
   ROMAN_ZONES,
 } from '../lib/volleyball';
+import { useLockBodyScroll } from '../lib/useLockBodyScroll';
 
 interface ZonePickerModalProps {
   open: boolean;
@@ -50,6 +51,8 @@ export function ZonePickerModal({
   const [digits, setDigits] = useState('');
   const [captain, setCaptain] = useState(isCaptain);
 
+  useLockBodyScroll(open);
+
   useEffect(() => {
     if (!open) return;
     setTab(players.length > 0 ? 'roster' : 'keypad');
@@ -88,11 +91,11 @@ export function ZonePickerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-950/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center overflow-hidden overscroll-none touch-none bg-slate-950/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[86vh] w-full max-w-md flex-col rounded-t-2xl border border-zinc-200 bg-white shadow-xl sm:rounded-2xl safe-pb"
+        className="flex max-h-[86dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-xl touch-auto sm:rounded-2xl safe-pb"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -146,7 +149,7 @@ export function ZonePickerModal({
         )}
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y p-4">
           {tab === 'roster' && hasPlayers ? (
             <div className="space-y-2">
               {players.map((p) => {

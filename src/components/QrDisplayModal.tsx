@@ -4,6 +4,7 @@ import { Check, Copy, Eye, FileDown, Link2, QrCode, Share2, X } from 'lucide-rea
 import type { GameMode, Player, SetNumber, TeamSide } from '../types/volleyball';
 import { CourtBoard } from './CourtBoard';
 import { formatTimeShort } from '../lib/volleyball';
+import { useLockBodyScroll } from '../lib/useLockBodyScroll';
 
 interface QrDisplayModalProps {
   open: boolean;
@@ -42,6 +43,8 @@ export function QrDisplayModal({
   const [copied, setCopied] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [tab, setTab] = useState<'qr' | 'sheet'>('qr');
+
+  useLockBodyScroll(open);
 
   useEffect(() => {
     if (!open || !payload) return;
@@ -98,11 +101,11 @@ export function QrDisplayModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-3"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-none touch-none bg-slate-950/70 p-3 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
-        className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-4 shadow-2xl sm:p-5"
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain touch-pan-y rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-start justify-between gap-2">
